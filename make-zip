@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Packs this folder into Ultimate Custom Night.zip, with the original game, unpacked, in the folder Game,
+# for playing on another computer of yours:
+#   ./make-zip "Ultimate Custom Night.7z"|Game [FOLDER FOR THE ZIP]
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+title="Ultimate Custom Night"
+[ "$#" -ge 1 ] || { echo 'Usage: ./make-zip "Ultimate Custom Night.7z"|Game [FOLDER]' >&2; exit 2; }
+from="$(realpath "$1")"
+to="$(realpath -m "${2:-$here/dist}")"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/zip/Game" "$work/zip/nix"
+
+if [ -f "$from" ]; then
+  7z x -y -bso0 -bsp0 -o"$work/files" "$from"
+  from="$work/files"
+fi
+
+# Only these files, unchanged; nothing else ends up in there by accident.
+add() { # SHA-256 NAME
+  if [ "$(sha256sum < "$from/$2" | cut -d' ' -f1)" != "$1" ]; then echo "make-zip: $2 is not the original file" >&2; exit 1; fi
+  mkdir -p "$(dirname "$work/zip/Game/$2")"
+  cp "$from/$2" "$work/zip/Game/$2"
+}
+add 8227058fc8b3245efa283c2c849a1a20fa48ccc37d6d5af10de100a338201196 "Ultimate Custom Night.exe"
+chmod -R u+rwX,go+rX "$work/zip/Game"
+
+cd "$here"
+cp README.md LICENSE ultimate-custom-night icon.png package.nix flake.nix flake.lock make-zip "$work/zip/"
+cp nix/module.nix "$work/zip/nix/"
+mkdir -p "$to"
+rm -f "$to/$title.zip"
+(cd "$work/zip" && zip -qr9 "$to/$title.zip" .)
+echo "$to/$title.zip"
