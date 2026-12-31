@@ -183,6 +183,20 @@ cmd_install() {
 }
 
 # ── starting ────────────────────────────────────────────────────────────────
+# The game makes its window as large as the desktop, and GNOME's bar stays above that.
+# Tell the desktop that it is meant to be full screen. Without xdotool, this is left out.
+full_screen() {
+  local pause window
+  command -v xdotool >/dev/null || return 0
+  for pause in 1 1 1 1 2 2 3 4 5; do
+    sleep "$pause"
+    for window in $(xdotool search --onlyvisible --class "$wmclass" 2>/dev/null); do
+      xdotool windowstate --add FULLSCREEN "$window" 2>/dev/null || true
+    done
+  done
+}
+
+wmclass="ultimate custom night.exe"
 
 cmd_play() { # alone | online
   local helpers=() helper file
@@ -192,6 +206,8 @@ cmd_play() { # alone | online
   flock -n 9 || die "the game is already open"
   # Nothing of Wine may keep that lock, some of it stays for a while: 9>&-
   wine_settings
+  full_screen 9>&- &
+  helpers+=($!)
   cd "$game/$(dirname "$program")"
   file="${program##*/}"
   "$WINE" "$file" >"$data/wine.log" 2>&1 9>&- || true
