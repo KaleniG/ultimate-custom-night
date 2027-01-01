@@ -198,6 +198,19 @@ full_screen() {
 
 wmclass="ultimate custom night.exe"
 
+# Windows gives old programs 2 GB of memory. With Wine, that isn't enough for all the pictures and
+# sounds of this game, and it crashes in the middle of playing. One bit at the start of a program
+# says that it can handle 4 GB; newer versions of the game's engine set it, too.
+allow_4gb() {
+  local file="$game/$program" at bits
+  at=$(($(od -An -tu4 -j60 -N4 "$file") + 22))
+  bits=$(($(od -An -tu1 -j"$at" -N1 "$file")))
+  if [ $((bits & 32)) -eq 0 ]; then
+    # shellcheck disable=SC2059
+    printf "\\x$(printf %x $((bits | 32)))" | dd of="$file" bs=1 seek="$at" conv=notrunc status=none
+  fi
+}
+
 cmd_play() { # alone | online
   local helpers=() helper file
   need "$WINE" "$WINESERVER" flock
@@ -206,6 +219,7 @@ cmd_play() { # alone | online
   flock -n 9 || die "the game is already open"
   # Nothing of Wine may keep that lock, some of it stays for a while: 9>&-
   wine_settings
+  allow_4gb || echo "Note: the game only gets 2 GB of memory and may crash." >&2
   full_screen 9>&- &
   helpers+=($!)
   cd "$game/$(dirname "$program")"

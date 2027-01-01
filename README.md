@@ -150,7 +150,12 @@ everything, delete that folder and, if you used `menu`, also
 
 ## How it works
 
-The game gets a Wine folder of its own. It is not changed in any way.
+The game gets a Wine folder of its own. Only one bit in the installed copy is changed, see the next
+paragraph.
+
+**Memory.** Windows gives old programs 2 GB of memory. With Wine, that isn't enough for all the
+pictures and sounds of this game, and it would crash in the middle of playing. One bit at the start
+of a program says that it can handle 4 GB. The script sets it before the game starts.
 
 **DXVK.** With Wine's own Direct3D 9, the lower half of the picture stays black in games made with
 this engine. [DXVK](https://github.com/doitsujin/dxvk) draws it right. The Nix package brings it;
